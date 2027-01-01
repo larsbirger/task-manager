@@ -29,16 +29,29 @@ Validate the YAML without building:
 sudo distrobuilder validate deploy/lxc/task-manager.yaml
 ```
 
-## Run the Container
+## Run the Container (LXC)
 
-Podman inside LXC requires container **nesting** enabled on the host.
+Podman inside LXC requires container **nesting** enabled on the host (Ubuntu's `/etc/lxc/default.conf` enables `lxc.apparmor.allow_nesting = 1` by default).
+
+```bash
+# 1. Create the container from the built tarballs
+sudo lxc-create -n task-manager -t local -- \
+  -m ./build/lxc/meta.tar.xz \
+  -f ./build/lxc/rootfs.tar.xz
+
+# 2. Start it
+sudo lxc-start -n task-manager
+
+# 3. Check its IP address
+sudo lxc-ls -f
+
+# 4. Watch first-boot setup (git clone + deploy/setup.sh + pod startup)
+sudo lxc-attach -n task-manager -- journalctl -u task-manager-bootstrap.service -f
+```
+
+Once bootstrap finishes, open `http://<CONTAINER_IP>:8080`.
 
 - **Proxmox**: copy `rootfs.tar.xz` to `/var/lib/vz/template/cache/task-manager-ubuntu-26.04.tar.xz` and create an unprivileged CT with `nesting=1` (e.g. `pct create <vmid> local:vztmpl/task-manager-ubuntu-26.04.tar.xz --features nesting=1,keyctl=1 ...`), then start it.
-- **Incus**:
-  ```bash
-  incus image import ./build/incus/incus.tar.xz ./build/incus/rootfs.squashfs --alias task-manager
-  incus launch task-manager task-manager -c security.nesting=true
-  ```
 
 ## Monitoring & Updating
 

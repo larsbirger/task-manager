@@ -399,12 +399,14 @@ files:
         for attempt in 1 2 3 4 5; do
             if [[ -d "$REPO_DIR/.git" ]]; then
                 if git -C "$REPO_DIR" fetch --depth 1 origin "$REPO_BRANCH" \
-                    && git -C "$REPO_DIR" checkout -B "$REPO_BRANCH" FETCH_HEAD; then
+                    && git -C "$REPO_DIR" checkout -B "$REPO_BRANCH" FETCH_HEAD \
+                    && git -C "$REPO_DIR" lfs pull; then
                     return 0
                 fi
             else
                 rm -rf "$REPO_DIR"
-                if git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$REPO_DIR"; then
+                if git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$REPO_DIR" \
+                    && git -C "$REPO_DIR" lfs pull; then
                     return 0
                 fi
             fi
@@ -415,17 +417,29 @@ files:
         return 1
     }
 
-    has_prebuilt_jar() {
-        if [[ -n "$JAR_PATH" && -f "$JAR_PATH" ]]; then
-            return 0
+    is_valid_jar() {
+        local file="$1"
+        [[ -f "$file" ]] || return 1
+        # Guard against an unfetched Git LFS pointer text file.
+        if head -n 1 "$file" 2>/dev/null | grep -q '^version https://git-lfs.github.com/spec/v1'; then
+            echo "Warning: $file is an unfetched Git LFS pointer, ignoring." >&2
+            return 1
         fi
-        if [[ -f "$REPO_DIR/deploy/app.jar" || -f "$REPO_DIR/app.jar" ]]; then
+        return 0
+    }
+
+    has_prebuilt_jar() {
+        if [[ -n "$JAR_PATH" ]]; then
+            is_valid_jar "$JAR_PATH"
+            return $?
+        fi
+        if is_valid_jar "$REPO_DIR/deploy/app.jar" || is_valid_jar "$REPO_DIR/app.jar"; then
             return 0
         fi
         shopt -s nullglob
         local candidate
         for candidate in "$REPO_DIR"/target/*.jar; do
-            if [[ "$candidate" != *.original ]]; then
+            if [[ "$candidate" != *.original ]] && is_valid_jar "$candidate"; then
                 shopt -u nullglob
                 return 0
             fi
@@ -449,6 +463,14 @@ files:
             -w /workspace \
             docker.io/library/maven:3.9-eclipse-temurin-25 \
             mvn -B -DskipTests clean package
+        shopt -s nullglob
+        for candidate in "$REPO_DIR"/target/*.jar; do
+            if [[ "$candidate" != *.original ]]; then
+                JAR_PATH="$candidate"
+                break
+            fi
+        done
+        shopt -u nullglob
     fi
 
     SETUP_ARGS=()
@@ -518,6 +540,7 @@ packages:
     - ca-certificates
     - curl
     - git
+    - git-lfs
     - openssl
     - podman
     - fuse-overlayfs
@@ -593,6 +616,9 @@ actions:
 
     # Disable Ubuntu Advantage auto-attach if present.
     systemctl mask ua-auto-attach || true
+
+    # Configure Git LFS system-wide so git clone fetches LFS objects automatically.
+    git lfs install --system --skip-repo
 
     # Point /etc/resolv.conf at systemd-resolved's stub resolver.
     ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
