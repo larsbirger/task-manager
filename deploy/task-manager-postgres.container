@@ -1,0 +1,22 @@
+[Unit]
+Description=Podman - Task Manager Postgres
+
+[Container]
+Image=docker.io/library/postgres:17
+ContainerName=task-manager-postgres
+Pod=task-manager.pod
+EnvironmentFile=/etc/task-manager/env
+Volume=task-manager-postgres-data.volume:/var/lib/postgresql/data
+HealthCmd=pg_isready -h 127.0.0.1 -U postgres -d app_db
+HealthInterval=5s
+HealthTimeout=3s
+HealthRetries=10
+HealthStartPeriod=5s
+Notify=healthy
+
+[Service]
+Restart=always
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

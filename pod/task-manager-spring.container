@@ -1,0 +1,30 @@
+[Unit]
+Description=Podman - Task Manager Spring Boot (Java 25 + Maven Dev)
+Requires=task-manager-postgres.service
+After=task-manager-postgres.service
+
+[Container]
+Image=docker.io/library/maven:3-eclipse-temurin-25
+ContainerName=task-manager-spring
+Pod=task-manager.pod
+WorkingDir=/app
+Exec=mvn spring-boot:run
+
+# Pre-configured to reach Postgres on localhost inside the shared pod
+Environment=SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/app_db
+Environment=SPRING_DATASOURCE_USERNAME=postgres
+Environment=SPRING_DATASOURCE_PASSWORD=test
+
+# Mount Spring Boot project root (contains pom.xml and src/)
+Volume=/home/lebirger/Projects/task-manager:/app:z
+
+# Persist Maven dependencies across container recreations
+Volume=task-manager-maven-cache.volume:/root/.m2:Z
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

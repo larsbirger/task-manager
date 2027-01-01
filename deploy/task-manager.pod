@@ -1,0 +1,9 @@
+[Unit]
+Description=Podman - Task Manager Pod
+
+[Pod]
+PodName=task-manager
+PublishPort=8080:8080
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Podman - Task Manager Pod
+
+[Pod]
+PodName=task-manager
+PublishPort=127.0.0.1:5432:5432
+PublishPort=127.0.0.1:8080:8080
+
+[Install]
+WantedBy=default.target

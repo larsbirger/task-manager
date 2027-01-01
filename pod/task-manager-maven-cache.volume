@@ -1,0 +1,4 @@
+[Unit]
+Description=Persistent Maven repository cache for Task Manager
+
+[Volume]

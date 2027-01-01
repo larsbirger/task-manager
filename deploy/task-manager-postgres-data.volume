@@ -1,0 +1,4 @@
+[Unit]
+Description=Persistent data volume for PostgreSQL
+
+[Volume]

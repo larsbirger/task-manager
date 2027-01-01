@@ -1,0 +1,21 @@
+[Unit]
+Description=Podman - Task Manager Spring Boot
+Requires=task-manager-postgres.service
+After=task-manager-postgres.service
+
+[Container]
+Image=docker.io/library/eclipse-temurin:25-jre
+ContainerName=task-manager-spring
+Pod=task-manager.pod
+Exec=java -jar /app/app.jar
+EnvironmentFile=/etc/task-manager/env
+Environment=JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75
+Volume=/opt/task-manager/app.jar:/app/app.jar:ro
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target
